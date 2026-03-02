@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>RoyalScan | By Kalpit Wakade</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root { --gold: #d4af37; --glass: rgba(10, 5, 5, 0.98); }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body, html { margin: 0; padding: 0; font-family: 'Poppins', sans-serif; height: 100dvh; background: #000; color: white; overflow: hidden; }
+
+        .bg-container { position: fixed; inset: 0; z-index: -2; background: linear-gradient(rgba(0,0,0,0.85), rgba(0,0,0,0.9)), url('https://images.unsplash.com/photo-1519167758481-83f550bb49b3?q=80&w=1000') center/cover; }
+        
+        #heart-box { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+        .heart { position: absolute; color: var(--gold); animation: heartFall linear infinite; opacity: 0; filter: drop-shadow(0 0 5px var(--gold)); }
+        @keyframes heartFall { 0% { transform: translateY(-10vh) scale(0.5); opacity: 0; } 20% { opacity: 0.8; } 100% { transform: translateY(110vh) scale(1.5); opacity: 0; } }
+
+        .page { display: none; height: 100dvh; width: 100%; padding: 20px; flex-direction: column; align-items: center; justify-content: center; position: absolute; top: 0; z-index: 10; }
+        .page.active { display: flex; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .card { background: var(--glass); border: 2.2px solid var(--gold); border-radius: 25px; padding: 25px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 0 40px #000; }
+        h1 { font-family: 'Cinzel'; color: var(--gold); margin: 0; font-size: 2.2rem; }
+        
+        .btn { width: 100%; padding: 14px; border-radius: 50px; border: none; font-family: 'Cinzel'; font-weight: bold; background: linear-gradient(45deg, #b8860b, #f7e08a); color: #1a0101; margin-top: 12px; cursor: pointer; font-size: 0.9rem; }
+        .btn-outline { background: transparent; border: 1.5px solid var(--gold); color: var(--gold); }
+
+        input { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 10px; border: 1px solid var(--gold); background: rgba(255,255,255,0.05); color: white; outline: none; font-size: 16px; }
+        
+        #qr-display { background: white; padding: 10px; border-radius: 10px; margin: 15px auto; display: inline-block; }
+        #qr-display img { width: 220px !important; height: 220px !important; display: block; }
+
+        #grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-height: 50vh; overflow-y: auto; margin-top: 10px; }
+        .thumb { border-radius: 8px; border: 1px solid var(--gold); overflow: hidden; aspect-ratio: 1; }
+        .thumb img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .branding { margin-top: 20px; font-family: 'Cinzel'; font-size: 0.8rem; color: var(--gold); letter-spacing: 1px; }
+
+        /* Music Button Styling */
+        #audio-btn { 
+            position: fixed; top: 20px; right: 20px; z-index: 100; 
+            background: var(--gold); color: black; width: 45px; height: 45px; 
+            border-radius: 50%; display: flex; align-items: center; justify-content: center; 
+            cursor: pointer; font-size: 1.2rem; box-shadow: 0 0 15px var(--gold);
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop><source src="song.mp3" type="audio/mpeg"></audio>
+    
+    <div id="audio-btn" onclick="toggleMusic()">🔇</div>
+
+    <div class="bg-container"></div>
+    <div id="heart-box"></div>
+
+    <div id="login-p" class="page active">
+        <div class="card">
+            <h1>RoyalScan</h1>
+            <input type="text" id="l-user" placeholder="Username">
+            <input type="password" id="l-pass" placeholder="Password">
+            <button class="btn" onclick="handleLogin()">Login</button>
+            <p onclick="nav('sign-p')" style="margin-top:15px; font-size:0.8rem; cursor:pointer;">New User? <u>Register</u></p>
+            <div class="branding">Made by Kalpit Wakade</div>
+        </div>
+    </div>
+
+    <div id="sign-p" class="page">
+        <div class="card">
+            <h1>Register</h1>
+            <input type="text" id="s-user" placeholder="Choose Username">
+            <input type="password" id="s-pass" placeholder="Create Password">
+            <button class="btn" onclick="handleSignup()">Create Account</button>
+            <button class="btn btn-outline" onclick="nav('login-p')">Back</button>
+            <div class="branding">Made by Kalpit Wakade</div>
+        </div>
+    </div>
+
+    <div id="home-p" class="page">
+        <div class="card">
+            <h2 id="greet" style="color:var(--gold);">Namaste</h2>
+            <input type="text" id="event-name" placeholder="Event Name (e.g. Party)">
+            <button class="btn" onclick="nav('up-p')">Host: Setup & Upload</button>
+            <button class="btn btn-outline" style="margin-top:12px;" onclick="nav('scan-p')">Guest: Join Event</button>
+            <p onclick="location.reload()" style="margin-top:25px; color:#ff4d4d; cursor:pointer; font-weight:bold; font-size:0.8rem;">LOGOUT</p>
+            <div class="branding">Made by Kalpit Wakade</div>
+        </div>
+    </div>
+
+    <div id="up-p" class="page">
+        <div class="card">
+            <h1>Host Panel</h1>
+            <input type="file" id="files" multiple accept="image/*" hidden onchange="turboUpload(this)">
+            <button class="btn" onclick="document.getElementById('files').click()">1. Select Photos</button>
+            <div id="up-status" style="margin-top:10px; font-size:0.85rem; color:var(--gold); font-weight:bold;"></div>
+            
+            <div id="qr-area" style="display:none;">
+                <div id="qr-display"></div>
+                <button class="btn" onclick="downloadQR()">Download QR Image</button>
+            </div>
+            
+            <button class="btn btn-outline" onclick="nav('home-p')" style="margin-top:10px;">Back</button>
+        </div>
+    </div>
+
+    <div id="scan-p" class="page">
+        <div class="card">
+            <h1>Scan QR</h1>
+            <div id="reader" style="width:100%; border-radius:15px; overflow:hidden; border: 2px solid var(--gold);"></div>
+            <input type="file" id="qr-file-input" accept="image/*" hidden onchange="scanFromImage(this)">
+            <button class="btn" style="margin-top:20px;" onclick="document.getElementById('qr-file-input').click()">🖼️ Upload QR Image</button>
+            <button class="btn btn-outline" onclick="nav('home-p')" style="margin-top:15px;">Back</button>
+        </div>
+    </div>
+
+    <div id="gal-p" class="page">
+        <div class="card" style="max-width:95%; height:92dvh; justify-content:flex-start;">
+            <h2 id="gal-title" style="font-family:'Cinzel'; margin-bottom:5px;">Gallery</h2>
+            <p style="font-size:0.7rem; color:var(--gold);">Tap photo to Download</p>
+            <div id="grid"></div>
+            <button class="btn btn-outline" onclick="nav('home-p')" style="margin-top:10px;">Exit</button>
+            <div class="branding">Made by Kalpit Wakade</div>
+        </div>
+    </div>
+
+    <script>
+        const IMGBB_API_KEY = "6b0f017550288c364c659428f6583b9c"; 
+        const SHEETDB_API_URL = "https://sheetdb.io/api/v1/oud2q58a2ekdl"; 
+
+        function nav(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'gal-p') loadGallery();
+            if(id === 'scan-p') startCamera();
+        }
+
+        // --- UPDATED MUSIC TOGGLE LOGIC ---
+        function toggleMusic() { 
+            const m = document.getElementById('bg-music'); 
+            const btn = document.getElementById('audio-btn');
+            
+            if (m.paused) { 
+                m.play(); 
+                btn.innerText = "🎵"; // On State
+                btn.style.opacity = "1";
+                btn.style.boxShadow = "0 0 20px var(--gold)";
+            } else { 
+                m.pause(); 
+                btn.innerText = "🔇"; // Off State
+                btn.style.opacity = "0.7";
+                btn.style.boxShadow = "none";
+            } 
+        }
+
+        function handleSignup() {
+            const u = document.getElementById('s-user').value.trim();
+            const p = document.getElementById('s-pass').value.trim();
+            if(u && p) { localStorage.setItem("royal_u_" + u, p); alert("Account Created!"); nav('login-p'); }
+        }
+
+        function handleLogin() {
+            const u = document.getElementById('l-user').value.trim();
+            const p = document.getElementById('l-pass').value.trim();
+            if(localStorage.getItem("royal_u_" + u) === p) {
+                document.getElementById('greet').innerText = "Namaste, " + u;
+                nav('home-p');
+            } else alert("Invalid Login!");
+        }
+
+        async function turboUpload(input) {
+            const files = Array.from(input.files);
+            const ev = document.getElementById('event-name').value.trim() || "Event";
+            const st = document.getElementById('up-status');
+            st.innerText = "🚀 Syncing to Global Cloud...";
+
+            for(let file of files) {
+                let formData = new FormData();
+                formData.append("image", file);
+                const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: "POST", body: formData });
+                const data = await res.json();
+                const url = data.data.url;
+
+                await fetch(SHEETDB_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ "event": ev, "url": url })
+                });
+            }
+            
+            st.innerText = "✅ Cloud Sync Complete!";
+            const container = document.getElementById('qr-display');
+            container.innerHTML = "";
+            const url = window.location.origin + window.location.pathname + "?join=" + encodeURIComponent(ev);
+            new QRCode(container, { text: url, width: 220, height: 220 });
+            document.getElementById('qr-area').style.display = 'block';
+        }
+
+        function downloadQR() {
+            const img = document.querySelector('#qr-display img');
+            const ev = document.getElementById('event-name').value.trim() || "Event";
+            if(img) {
+                const a = document.createElement('a'); a.href = img.src; a.download = ev + "_QR.jpg"; a.click();
+            }
+        }
+
+        async function loadGallery() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const ev = urlParams.get('join') || document.getElementById('event-name').value || "Event";
+            document.getElementById('gal-title').innerText = ev;
+            const grid = document.getElementById('grid');
+            grid.innerHTML = "Fetching Photos...";
+
+            const response = await fetch(`${SHEETDB_API_URL}/search?event=${ev}`);
+            const data = await response.json();
+            
+            grid.innerHTML = data.length ? "" : "No photos found.";
+            data.forEach((item, i) => {
+                const div = document.createElement('div');
+                div.className = "thumb";
+                div.innerHTML = `<img src="${item.url}">`;
+                div.onclick = () => forceDownload(item.url, ev + "_Photo_" + i);
+                grid.appendChild(div);
+            });
+        }
+
+        async function forceDownload(url, name) {
+            const response = await fetch(url);
+            const blob = await response.blob();
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = name + ".jpg";
+            a.click();
+        }
+
+        function startCamera() {
+            const scanner = new Html5Qrcode("reader");
+            scanner.start({ facingMode: "environment" }, { fps: 15, qrbox: 250 }, (txt) => {
+                if(txt.includes("join=")) {
+                    const ev = new URLSearchParams(txt.split('?')[1]).get('join');
+                    window.location.search = "?join=" + ev;
+                }
+            }).catch(e => console.log("Camera Blocked"));
+        }
+
+        function scanFromImage(input) {
+            if(input.files[0]) {
+                const s = new Html5Qrcode("reader");
+                s.scanFile(input.files[0], true).then(txt => {
+                    if(txt.includes("join=")) {
+                        const ev = new URLSearchParams(txt.split('?')[1]).get('join');
+                        window.location.search = "?join=" + ev;
+                    }
+                });
+            }
+        }
+
+        // Background Hearts
+        const hb = document.getElementById('heart-box');
+        for(let i=0; i<30; i++) {
+            const h = document.createElement('div'); h.className = 'heart';
+            h.innerHTML = ['💖','✨','❤️','💕','💝'][Math.floor(Math.random()*5)];
+            h.style.left = Math.random() * 100 + 'vw';
+            h.style.fontSize = (Math.random()*15 + 20) + 'px';
+            h.style.animationDuration = (Math.random()*3 + 5) + 's';
+            h.style.animationDelay = Math.random()*5 + 's';
+            hb.appendChild(h);
+        }
+
+        window.onload = () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            if(urlParams.get('join')) nav('gal-p');
+        };
+    </script>
+</body>
+</html>
